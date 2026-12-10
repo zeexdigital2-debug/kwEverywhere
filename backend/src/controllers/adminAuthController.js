@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const AdminSetting = require('../models/AdminSetting');
+const AdminTeamUser = require('../models/AdminTeamUser');
 
 // Helper to get active admin credentials
 async function getAdminCredentials() {
@@ -22,39 +23,89 @@ async function getAdminCredentials() {
   };
 }
 
+exports.getAdminCredentials = getAdminCredentials;
+
 exports.login = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Username and password are required.'
       });
     }
 
+    const normalizedUsername = username.trim().toLowerCase();
     const currentCreds = await getAdminCredentials();
 
-    if (username.trim().toLowerCase() !== currentCreds.username.toLowerCase()) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid username or password.'
-      });
-    }
+    let payload;
+    let adminResponse;
 
-    const isMatch = await bcrypt.compare(password, currentCreds.passwordHash);
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid username or password.'
-      });
-    }
+    if (normalizedUsername === currentCreds.username.toLowerCase()) {
+      const isMatch = await bcrypt.compare(password, currentCreds.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid username or password.'
+        });
+      }
 
-    const payload = {
-      username: currentCreds.username,
-      role: 'admin',
-      iat: Math.floor(Date.now() / 1000)
-    };
+      payload = {
+        username: currentCreds.username,
+        name: 'Owner',
+        role: 'admin',
+        access: 'owner',
+        isMaster: true,
+        iat: Math.floor(Date.now() / 1000)
+      };
+
+      adminResponse = {
+        username: currentCreds.username,
+        name: 'Owner',
+        role: 'admin',
+        access: 'owner',
+        isMaster: true
+      };
+    } else {
+      const teamUser = await AdminTeamUser.findOne({ username: normalizedUsername, active: true });
+      if (!teamUser) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid username or password.'
+        });
+      }
+
+      const isMatch = await bcrypt.compare(password, teamUser.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid username or password.'
+        });
+      }
+
+      teamUser.lastLoginAt = new Date();
+      await teamUser.save();
+
+      payload = {
+        id: teamUser._id.toString(),
+        username: teamUser.username,
+        name: teamUser.name,
+        role: 'admin',
+        access: teamUser.role,
+        isMaster: false,
+        iat: Math.floor(Date.now() / 1000)
+      };
+
+      adminResponse = {
+        id: teamUser._id.toString(),
+        username: teamUser.username,
+        name: teamUser.name,
+        role: 'admin',
+        access: teamUser.role,
+        isMaster: false
+      };
+    }
 
     const token = jwt.sign(payload, env.ADMIN_JWT_SECRET, { expiresIn: '7d' });
 
@@ -70,10 +121,7 @@ exports.login = async (req, res) => {
       success: true,
       message: 'Admin authentication successful.',
       token,
-      admin: {
-        username: currentCreds.username,
-        role: 'admin'
-      }
+      admin: adminResponse
     });
   } catch (error) {
     console.error('Admin login error:', error);
@@ -103,7 +151,9 @@ exports.logout = async (req, res) => {
 exports.verify = async (req, res) => {
   return res.status(200).json({
     success: true,
-    admin: req.admin
+    admin: req.admin,
+    access: req.admin?.access,
+    name: req.admin?.name
   });
 };
 
@@ -115,6 +165,40 @@ exports.changePassword = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Current password and new password are required.'
+      });
+    }
+
+    // Team users update only their own password
+    if (req.admin && req.admin.isMaster === false) {
+      if (typeof newPassword !== 'string' || newPassword.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: 'New password must be at least 8 characters long.'
+        });
+      }
+
+      const teamUser = await AdminTeamUser.findById(req.admin.id);
+      if (!teamUser || !teamUser.active) {
+        return res.status(401).json({
+          success: false,
+          message: 'Admin account is inactive or no longer exists.'
+        });
+      }
+
+      const isMatch = await bcrypt.compare(currentPassword, teamUser.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Current password is incorrect.'
+        });
+      }
+
+      teamUser.passwordHash = await bcrypt.hash(newPassword, 10);
+      await teamUser.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Password updated successfully.'
       });
     }
 

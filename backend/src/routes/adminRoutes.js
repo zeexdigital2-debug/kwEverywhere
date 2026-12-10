@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const adminAuthMiddleware = require('../middleware/adminAuthMiddleware');
+const { requireFullAccess } = adminAuthMiddleware;
 
 const adminStatsController = require('../controllers/adminStatsController');
 const adminArticleController = require('../controllers/adminArticleController');
@@ -35,13 +36,13 @@ router.post('/media/upload', adminMediaController.uploadMiddleware, adminMediaCo
 router.delete('/media/:id', adminMediaController.deleteMedia);
 
 // --- Users ---
-router.get('/users', adminUserController.getUsers);
-router.get('/users/:id', adminUserController.getUserDetails);
-router.put('/users/:id', adminUserController.updateUser);
-router.delete('/users/:id', adminUserController.deleteUser);
+router.get('/users', requireFullAccess, adminUserController.getUsers);
+router.get('/users/:id', requireFullAccess, adminUserController.getUserDetails);
+router.put('/users/:id', requireFullAccess, adminUserController.updateUser);
+router.delete('/users/:id', requireFullAccess, adminUserController.deleteUser);
 
 // --- Settings ---
-router.get('/settings', adminSettingsController.getSettings);
-router.put('/settings', adminSettingsController.updateSettings);
+router.get('/settings', requireFullAccess, adminSettingsController.getSettings);
+router.put('/settings', requireFullAccess, adminSettingsController.updateSettings);
 
 module.exports = router;

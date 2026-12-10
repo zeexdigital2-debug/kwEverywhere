@@ -19,6 +19,7 @@ const domainMetricsRoutes = require('./routes/domainMetricsRoutes');
 const userRoutes = require('./routes/userRoutes');
 const historyRoutes = require('./routes/historyRoutes');
 const adminAuthRoutes = require('./routes/adminAuthRoutes');
+const adminTeamRoutes = require('./routes/adminTeamRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const contentRoutes = require('./routes/contentRoutes');
 const googleAdsRoutes = require('./routes/googleAdsRoutes');
@@ -51,6 +52,9 @@ app.use('/api/content', contentRoutes);
 
 // Admin Auth Routes (login, logout, verify, change-password)
 app.use('/api/admin/auth', adminAuthRoutes);
+
+// Admin Team Management Routes
+app.use('/api/admin/team', adminTeamRoutes);
 
 // Admin Management Routes (stats, articles, categories, media, users, settings)
 app.use('/api/admin', adminRoutes);

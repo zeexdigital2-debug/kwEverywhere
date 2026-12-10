@@ -23,7 +23,11 @@ export function AdminAuthProvider({ children }) {
     try {
       const res = await adminAuth.verify();
       if (res && res.success && res.admin) {
-        setAdmin(res.admin);
+        setAdmin({
+          ...res.admin,
+          access: res.admin.access || res.access || (res.admin.isMaster ? 'owner' : 'admin'),
+          name: res.admin.name || res.name || res.admin.username
+        });
         return true;
       } else {
         setAdmin(null);
@@ -61,8 +65,15 @@ export function AdminAuthProvider({ children }) {
       if (res.token && typeof window !== 'undefined') {
         localStorage.setItem('kws_admin_token', res.token);
       }
-      setAdmin(res.admin);
-      return { success: true, admin: res.admin };
+      const normalizedAdmin = res.admin
+        ? {
+            ...res.admin,
+            access: res.admin.access || (res.admin.isMaster ? 'owner' : 'admin'),
+            name: res.admin.name || res.admin.username
+          }
+        : null;
+      setAdmin(normalizedAdmin);
+      return { success: true, admin: normalizedAdmin };
     }
     return { success: false, message: res.message || 'Login failed' };
   };

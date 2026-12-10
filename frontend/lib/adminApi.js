@@ -34,7 +34,27 @@ export const adminAuth = {
   verify: () =>
     adminApi.get('/admin/auth/verify').then(r => r.data),
   changePassword: (payload) =>
-    adminApi.post('/admin/auth/change-password', payload).then(r => r.data)
+    adminApi.post('/admin/auth/change-password', payload).then(r => r.data),
+  changeOwnPassword: (currentPassword, newPassword) => {
+    const payload = typeof currentPassword === 'object' && currentPassword !== null
+      ? currentPassword
+      : { currentPassword, newPassword };
+    return adminApi.post('/admin/auth/change-password', payload).then(r => r.data);
+  }
+};
+
+// Admin Team Management calls
+export const adminTeam = {
+  list: () => adminApi.get('/admin/team').then(r => r.data),
+  create: (data) => adminApi.post('/admin/team', data).then(r => r.data),
+  update: (id, data) => adminApi.put(`/admin/team/${id}`, data).then(r => r.data),
+  resetPassword: (id, newPassword) => {
+    const payload = typeof newPassword === 'object' && newPassword !== null
+      ? newPassword
+      : { newPassword };
+    return adminApi.post(`/admin/team/${id}/reset-password`, payload).then(r => r.data);
+  },
+  remove: (id) => adminApi.delete(`/admin/team/${id}`).then(r => r.data)
 };
 
 // Admin Management calls
