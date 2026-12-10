@@ -158,7 +158,7 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="mt-8 text-center text-xs text-slate-600">
-        &copy; {new Date().getFullYear()} Keywords Everywhere Pro. Authorized personnel only.
+        &copy; {new Date().getFullYear()} KWEverywhere Pro. Authorized personnel only.
       </div>
     </div>
   );

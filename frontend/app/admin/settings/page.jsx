@@ -13,8 +13,30 @@ import {
   Lock,
   Mail,
   Coins,
-  Server
+  Server,
+  FileSearch,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
+
+const PAGE_SEO_ITEMS = [
+  { key: 'home', label: 'Home', path: '/' },
+  { key: 'about', label: 'About', path: '/about' },
+  { key: 'contact', label: 'Contact', path: '/contact' },
+  { key: 'privacy', label: 'Privacy Policy', path: '/privacy' },
+  { key: 'terms', label: 'Terms', path: '/terms' },
+  { key: 'login', label: 'Login', path: '/login' },
+  { key: 'signup', label: 'Sign Up', path: '/signup' },
+  { key: 'dashboard', label: 'Dashboard', path: '/dashboard' },
+  { key: 'keyword-research', label: 'Keyword Research', path: '/dashboard/keyword-research' },
+  { key: 'keywords-finder', label: 'Keywords Finder', path: '/dashboard/keywords-finder' },
+  { key: 'local-keywords', label: 'Local Keywords', path: '/dashboard/local-keywords' },
+  { key: 'competitor-gap', label: 'Competitor Gap', path: '/dashboard/competitor-gap' },
+  { key: 'domain-metrics', label: 'Domain Metrics', path: '/dashboard/domain-metrics' },
+  { key: 'geotag', label: 'Geotag Photos', path: '/dashboard/geotag' },
+  { key: 'remove-metadata', label: 'Remove Metadata', path: '/dashboard/remove-metadata' },
+  { key: 'history', label: 'History', path: '/dashboard/history' }
+];
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState('general'); // 'general', 'seo', 'social', 'security'
@@ -24,7 +46,7 @@ export default function AdminSettingsPage() {
 
   // Settings state
   const [general, setGeneral] = useState({
-    siteName: 'Keywords Everywhere Pro',
+    siteName: 'KWEverywhere Pro',
     tagline: 'Instant Search Volume, CPC & SEO Intelligence',
     contactEmail: 'support@kweverywhere.com',
     defaultCredits: 250,
@@ -32,12 +54,15 @@ export default function AdminSettingsPage() {
   });
 
   const [seo, setSeo] = useState({
-    metaTitle: 'Keywords Everywhere — Instant SEO & Keyword Intelligence',
+    metaTitle: 'KWEverywhere — Instant SEO & Keyword Intelligence',
     metaDescription: 'Discover high-intent keywords, search volume, CPC, and competition with real-time analytics.',
     keywords: 'keyword research, seo tool, cpc checker, search volume',
     ogImageUrl: '',
     robotsTxt: 'User-agent: *\nAllow: /'
   });
+
+  const [pageSeo, setPageSeo] = useState({});
+  const [expandedPages, setExpandedPages] = useState({});
 
   const [social, setSocial] = useState({
     twitter: 'https://twitter.com',
@@ -61,6 +86,7 @@ export default function AdminSettingsPage() {
         if (res.settings.general) setGeneral(res.settings.general);
         if (res.settings.seo) setSeo(res.settings.seo);
         if (res.settings.social) setSocial(res.settings.social);
+        setPageSeo(res.settings.pageSeo || {});
       }
     } catch (err) {
       console.error(err);
@@ -74,6 +100,23 @@ export default function AdminSettingsPage() {
     loadSettings();
   }, []);
 
+  const handlePageSeoChange = (pageKey, field, value) => {
+    setPageSeo((prev) => ({
+      ...prev,
+      [pageKey]: {
+        ...(prev[pageKey] || {}),
+        [field]: value
+      }
+    }));
+  };
+
+  const togglePageCard = (pageKey) => {
+    setExpandedPages((prev) => ({
+      ...prev,
+      [pageKey]: !prev[pageKey]
+    }));
+  };
+
   const handleSaveGroup = async (groupName, data) => {
     setSaving(true);
     setNotification(null);
@@ -83,7 +126,8 @@ export default function AdminSettingsPage() {
         setNotification({ type: 'success', message: `${groupName.toUpperCase()} settings saved successfully!` });
       }
     } catch (err) {
-      setNotification({ type: 'error', message: 'Failed to update settings.' });
+      const msg = err.response?.data?.message || 'Failed to update settings.';
+      setNotification({ type: 'error', message: msg });
     } finally {
       setSaving(false);
     }
@@ -170,6 +214,7 @@ export default function AdminSettingsPage() {
         {[
           { id: 'general', name: 'General & Branding', icon: Server },
           { id: 'seo', name: 'Default SEO & Meta', icon: Globe },
+          { id: 'pageseo', name: 'Page SEO', icon: FileSearch },
           { id: 'social', name: 'Social Profiles', icon: Share2 },
           { id: 'security', name: 'Admin Security', icon: Lock }
         ].map((tab) => {
@@ -324,6 +369,137 @@ export default function AdminSettingsPage() {
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : 'Save SEO Defaults'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2b: Page SEO */}
+      {activeTab === 'pageseo' && (
+        <div className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-6 space-y-4 max-w-3xl">
+          <div>
+            <h2 className="text-sm font-bold text-white">Per-Page SEO Overrides</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Customize SEO metadata for individual routes. Empty fields use the site default.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {PAGE_SEO_ITEMS.map((item) => {
+              const entry = pageSeo[item.key] || {};
+              const titleVal = entry.title || '';
+              const descVal = entry.description || '';
+              const ogVal = entry.ogImage || '';
+              const isExpanded = !!expandedPages[item.key];
+              const isCustomized = Boolean(titleVal.trim() || descVal.trim());
+
+              return (
+                <div
+                  key={item.key}
+                  className="bg-slate-950/50 border border-slate-800 rounded-xl overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => togglePageCard(item.key)}
+                    className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-900/60 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-white">{item.label}</span>
+                        <span className="ml-2 text-[11px] font-mono text-slate-500">{item.path}</span>
+                      </div>
+                    </div>
+
+                    {isCustomized && (
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        Customized
+                      </span>
+                    )}
+                  </button>
+
+                  {isExpanded && (
+                    <div className="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-3">
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            SEO Title
+                          </label>
+                          <span
+                            className={`text-[11px] font-mono ${
+                              titleVal.length > 60 ? 'text-amber-400 font-semibold' : 'text-slate-500'
+                            }`}
+                          >
+                            {titleVal.length}/60
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={titleVal}
+                          onChange={(e) => handlePageSeoChange(item.key, 'title', e.target.value)}
+                          placeholder="Leave empty to use the site default"
+                          className="w-full px-3 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            Meta Description
+                          </label>
+                          <span
+                            className={`text-[11px] font-mono ${
+                              descVal.length > 160 ? 'text-amber-400 font-semibold' : 'text-slate-500'
+                            }`}
+                          >
+                            {descVal.length}/160
+                          </span>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={descVal}
+                          onChange={(e) => handlePageSeoChange(item.key, 'description', e.target.value)}
+                          placeholder="Leave empty to use the site default"
+                          className="w-full px-3 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                          Social share image URL <span className="text-slate-500 normal-case font-normal">(optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={ogVal}
+                          onChange={(e) => handlePageSeoChange(item.key, 'ogImage', e.target.value)}
+                          placeholder="https://..."
+                          className="w-full px-3 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500"
+                        />
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Empty fields use the site default.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveGroup('pageSeo', pageSeo)}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-500/20 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Saving...' : 'Save Page SEO'}</span>
             </button>
           </div>
         </div>

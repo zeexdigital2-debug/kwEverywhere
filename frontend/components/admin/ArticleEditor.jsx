@@ -508,7 +508,7 @@ export default function ArticleEditor({ articleId = null }) {
                 https://kweverywhere.com/blog/{slug || 'sample-slug'}
               </span>
               <h4 className="text-xs font-semibold text-blue-400 line-clamp-1">
-                {metaTitle || title || 'Article Title Preview | Keywords Everywhere'}
+                {metaTitle || title || 'Article Title Preview | KWEverywhere'}
               </h4>
               <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
                 {metaDescription || excerpt || 'Search description preview showing how this article appears in Google SERP results...'}
