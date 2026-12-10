@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const env = require('./env');
 
 let connectPromise = null;
+let lastFailAt = 0;
 
 const connectDB = async () => {
   if (mongoose.connection.readyState === 1) return;
@@ -12,6 +13,8 @@ const connectDB = async () => {
     return;
   }
 
+  if (Date.now() - lastFailAt < 30000) return;
+
   if (!connectPromise) {
     connectPromise = mongoose
       .connect(env.MONGODB_URI, {
@@ -20,11 +23,13 @@ const connectDB = async () => {
       })
       .then((conn) => {
         connectPromise = null;
+        lastFailAt = 0;
         console.log(`[MongoDB Connected]: ${conn.connection.host}`);
         return conn;
       })
       .catch((error) => {
         connectPromise = null;
+        lastFailAt = Date.now();
         console.warn(`[MongoDB Notice]: Could not connect (${error.message}). Running with in-memory fallback state.`);
       });
   }
