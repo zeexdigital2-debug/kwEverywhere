@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KWEverywhere - Free Keyword Data",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Free keyword volume, CPC and competition on Google search results, related keywords, and any text you select.",
   "permissions": ["storage", "contextMenus", "scripting", "activeTab"],
   "host_permissions": ["https://kw-backend-chi.vercel.app/*"],

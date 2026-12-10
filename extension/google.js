@@ -218,16 +218,21 @@
       lastKey = '';
       state = { status: 'loading', main: null, related: [], error: '' };
       render();
-      run();
+      sent = new Set();
+      run(false);
     }
   });
 
   let lastKey = '';
-  async function run() {
+  let sent = new Set();
+  const MIN_NEW = 3; // late pass only calls the API if at least this many new keywords appeared
+  async function run(late) {
     const related = collectRelated();
     const key = country + '|' + related.join('|');
     if (key === lastKey && state.status === 'ok') return;
+    if (late === true && state.status === 'ok' && related.filter((k) => !sent.has(k)).length < MIN_NEW) return;
     lastKey = key;
+    sent = new Set([q, ...related]);
     const res = await K.metrics([q, ...related], country);
     if (!res.ok) { state = { status: 'error', error: res.error || 'Could not load data', main: null, related: [] }; render(); return; }
     const d = res.data || {};
@@ -242,6 +247,6 @@
   }
 
   render();
-  setTimeout(run, 700);
-  setTimeout(run, 3500); // lazily loaded related searches (cache makes repeats free)
+  setTimeout(() => run(false), 700);
+  setTimeout(() => run(true), 3500); // lazily loaded related searches; skipped unless >= MIN_NEW new keywords
 })();
