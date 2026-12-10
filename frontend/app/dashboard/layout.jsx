@@ -1,5 +1,10 @@
 import { Sidebar } from '@/components/layout/Sidebar';
 import SiteHeader from '@/components/SiteHeader';
+import { getPageMetadata } from '@/lib/pageSeo';
+
+export async function generateMetadata() {
+  return getPageMetadata('dashboard');
+}
 
 export default function DashboardLayout({ children }) {
   return (

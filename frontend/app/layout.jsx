@@ -1,19 +1,22 @@
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { AnnouncementBanner } from '@/components/AnnouncementBanner';
+import { getPageMetadata } from '@/lib/pageSeo';
 
-export const metadata = {
-  title: 'KWEveryWhere - Free Keyword Intelligence & SERP Analytics',
-  description: 'Full-stack SEO platform for keyword research, live SERP volume, CPC benchmarks, and domain authority metrics.',
-  icons: {
-    icon: [
-      { url: '/logo.png', type: 'image/png' },
-      { url: '/favicon.ico' },
-    ],
-    shortcut: '/logo.png',
-    apple: '/logo.png',
-  },
-};
+export async function generateMetadata() {
+  return {
+    metadataBase: new URL('https://www.kweverywhere.com'),
+    ...(await getPageMetadata('home')),
+    icons: {
+      icon: [
+        { url: '/logo.png', type: 'image/png' },
+        { url: '/favicon.ico' },
+      ],
+      shortcut: '/logo.png',
+      apple: '/logo.png',
+    },
+  };
+}
 
 export default function RootLayout({ children }) {
   return (
