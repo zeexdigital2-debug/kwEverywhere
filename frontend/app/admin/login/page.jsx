@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdminAuth } from '@/context/AdminAuthContext';
-import { ShieldCheck, Lock, User, Eye, EyeOff, ArrowRight, Sparkles, Globe } from 'lucide-react';
+import { ShieldCheck, Lock, User, Eye, EyeOff, ArrowRight, Globe } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminLoginPage() {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('Admin@123456');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -121,23 +121,6 @@ export default function AdminLoginPage() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-          </div>
-
-          {/* Quick Credential Helper Pill */}
-          <div className="p-3 bg-blue-950/40 border border-blue-800/30 rounded-xl flex items-center justify-between text-xs text-blue-300">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" /> Default: admin / Admin@123456
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setUsername('admin');
-                setPassword('Admin@123456');
-              }}
-              className="text-blue-400 hover:underline font-semibold"
-            >
-              Fill
-            </button>
           </div>
 
           <button
