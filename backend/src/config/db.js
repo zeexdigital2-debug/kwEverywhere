@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 const env = require('./env');
 
-let isConnected = false;
+let connectPromise = null;
 
 const connectDB = async () => {
-  if (isConnected) return;
+  if (mongoose.connection.readyState === 1) return;
 
   // On Vercel or production, skip attempting local MongoDB if no MONGODB_URI is supplied
   if (!process.env.MONGODB_URI && (process.env.VERCEL || process.env.NODE_ENV === 'production')) {
@@ -12,15 +12,24 @@ const connectDB = async () => {
     return;
   }
 
-  try {
-    const conn = await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 2500
-    });
-    isConnected = true;
-    console.log(`[MongoDB Connected]: ${conn.connection.host}`);
-  } catch (error) {
-    console.warn(`[MongoDB Notice]: Could not connect (${error.message}). Running with in-memory fallback state.`);
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 8000,
+        connectTimeoutMS: 8000
+      })
+      .then((conn) => {
+        connectPromise = null;
+        console.log(`[MongoDB Connected]: ${conn.connection.host}`);
+        return conn;
+      })
+      .catch((error) => {
+        connectPromise = null;
+        console.warn(`[MongoDB Notice]: Could not connect (${error.message}). Running with in-memory fallback state.`);
+      });
   }
+
+  return connectPromise;
 };
 
 module.exports = connectDB;

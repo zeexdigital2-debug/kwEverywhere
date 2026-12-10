@@ -47,6 +47,16 @@ app.use(express.urlencoded({ extended: true }));
 const uploadStaticDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '../uploads');
 app.use('/uploads', express.static(uploadStaticDir));
 
+// Ensure MongoDB connection is attempted per request on serverless instances
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch (err) {
+    // connectDB logs warnings and never throws
+  }
+  next();
+});
+
 // Public Content & Settings Routes
 app.use('/api/content', contentRoutes);
 
