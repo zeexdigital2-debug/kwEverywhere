@@ -394,7 +394,7 @@ export default function LandingPage() {
               href="/dashboard"
               className="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-[#0a192f] bg-white border-2 border-[#0a192f] hover:bg-[#0a192f] hover:text-white hover:-translate-y-0.5 rounded-xl shadow-sm hover:shadow-md transition-all duration-200"
             >
-              Open Dashboard
+              Dashboard
             </Link>
           </div>
 
