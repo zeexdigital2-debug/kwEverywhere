@@ -1,7 +1,10 @@
-const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
-const API_BASE = rawApiUrl
-  ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`)
-  : (typeof window !== 'undefined' ? '/api' : 'https://seo-keyword-research-api.onrender.com/api');
+const rawApiUrl = (
+  process.env.SEO_API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  'https://kw-backend-chi.vercel.app'
+).replace(/\/+$/, '');
+const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
 const DEFAULT_PAGE_SEO = {
   home: {
