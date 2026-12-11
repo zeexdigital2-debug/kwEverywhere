@@ -121,6 +121,30 @@ export default function LocalKeywordsPage() {
       }
     },
     {
+      key: 'bidLow',
+      label: 'Top Bid Low',
+      tooltip: 'Google top-of-page bid (low range)',
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || val == null || Number(val) <= 0) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(val).toFixed(2)}`;
+      }
+    },
+    {
+      key: 'bidHigh',
+      label: 'Top Bid High',
+      tooltip: 'Google top-of-page bid (high range)',
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || val == null || Number(val) <= 0) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(val).toFixed(2)}`;
+      }
+    },
+    {
       key: 'cpc',
       label: 'Est. Bid (mid)',
       tooltip: "Midpoint of Google's top-of-page bid range",
@@ -133,20 +157,8 @@ export default function LocalKeywordsPage() {
       }
     },
     {
-      key: 'bidRange',
-      label: 'Bid Range',
-      sortValue: (row) => (typeof row?.bidLow === 'number' ? row.bidLow : null),
-      render: (_, row) => {
-        const vol = Number(row?.volume) || 0;
-        if (vol <= 0 || row?.bidLow == null || row?.bidHigh == null) {
-          return <span className="text-slate-400 font-medium">—</span>;
-        }
-        return `$${Number(row.bidLow).toFixed(2)} – $${Number(row.bidHigh).toFixed(2)}`;
-      }
-    },
-    {
       key: 'sparkline',
-      label: 'Local Trend',
+      label: '12M Trend',
       render: (val, row) => {
         const vol = Number(row?.volume) || 0;
         if (vol <= 0 || row?.trend === 'unavailable' || !val || val.length === 0 || val.every(v => v === 0)) {
@@ -262,7 +274,7 @@ export default function LocalKeywordsPage() {
       {results && (
         <div className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">
-            Local Opportunities in {selectedCountry?.flag} {selectedCountry?.name} ({results.length})
+            Local Opportunities in {selectedCountry?.name} ({results.length})
           </h2>
           <DataTable columns={columns} data={results} filename={`local_keywords_${geo}_${lang}.csv`} />
         </div>

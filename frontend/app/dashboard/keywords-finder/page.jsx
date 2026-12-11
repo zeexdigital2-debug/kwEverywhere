@@ -88,7 +88,7 @@ export default function KeywordsFinderPage() {
   const columns = [
     {
       key: 'keyword',
-      label: 'Keyword Idea',
+      label: 'Keyword',
       render: (val) => <span className="font-semibold text-slate-900">{val}</span>
     },
     {
@@ -116,6 +116,30 @@ export default function KeywordsFinderPage() {
       }
     },
     {
+      key: 'bidLow',
+      label: 'Top Bid Low',
+      tooltip: 'Google top-of-page bid (low range)',
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || val == null || Number(val) <= 0) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(val).toFixed(2)}`;
+      }
+    },
+    {
+      key: 'bidHigh',
+      label: 'Top Bid High',
+      tooltip: 'Google top-of-page bid (high range)',
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || val == null || Number(val) <= 0) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(val).toFixed(2)}`;
+      }
+    },
+    {
       key: 'cpc',
       label: 'Est. Bid (mid)',
       tooltip: "Midpoint of Google's top-of-page bid range",
@@ -125,18 +149,6 @@ export default function KeywordsFinderPage() {
           return <span className="text-slate-400 font-medium">—</span>;
         }
         return `$${Number(val).toFixed(2)}`;
-      }
-    },
-    {
-      key: 'bidRange',
-      label: 'Bid Range',
-      sortValue: (row) => (typeof row?.bidLow === 'number' ? row.bidLow : null),
-      render: (_, row) => {
-        const vol = Number(row?.volume) || 0;
-        if (vol <= 0 || row?.bidLow == null || row?.bidHigh == null) {
-          return <span className="text-slate-400 font-medium">—</span>;
-        }
-        return `$${Number(row.bidLow).toFixed(2)} – $${Number(row.bidHigh).toFixed(2)}`;
       }
     },
     {
@@ -162,7 +174,7 @@ export default function KeywordsFinderPage() {
     },
     {
       key: 'sparkline',
-      label: '12m Trend',
+      label: '12M Trend',
       render: (val, row) => {
         const vol = Number(row?.volume) || 0;
         if (vol <= 0 || row?.trend === 'unavailable' || !val || val.length === 0 || val.every(v => v === 0)) {
@@ -264,7 +276,7 @@ export default function KeywordsFinderPage() {
             Found Keywords ({results.length})
             {selectedCountry && (
               <span className="ml-2 text-sm text-slate-500 font-normal">
-                for {selectedCountry.flag} {selectedCountry.name}
+                for {selectedCountry.name}
               </span>
             )}
           </h2>

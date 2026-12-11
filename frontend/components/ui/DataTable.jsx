@@ -26,43 +26,18 @@ export function DataTable({ columns, data, filename = "export.csv" }) {
   };
 
   const handleExport = () => {
-    const csvCols = columns.flatMap((c) => {
-      if (Array.isArray(c.csvColumns) && c.csvColumns.length > 0) {
-        return c.csvColumns;
-      }
-      if (c.key === 'bidRange') {
-        return [
-          {
-            label: 'Bid Low',
-            getValue: (row, vol) => (vol > 0 && row.bidLow != null && Number(row.bidLow) > 0 ? row.bidLow : '')
-          },
-          {
-            label: 'Bid High',
-            getValue: (row, vol) => (vol > 0 && row.bidHigh != null && Number(row.bidHigh) > 0 ? row.bidHigh : '')
-          }
-        ];
-      }
-      return [
-        {
-          label: c.label,
-          getValue: (row, vol) => {
-            if (vol <= 0 && ['competition', 'cpc', 'opportunity', 'sparkline'].includes(c.key)) {
-              return '';
-            }
-            if (c.key === 'cpc' && (!row[c.key] || Number(row[c.key]) <= 0)) {
-              return '';
-            }
-            return row[c.key];
-          }
-        }
-      ];
-    });
-
-    const headers = csvCols.map(c => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
+    const headers = columns.map(c => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
     const rows = sortedData.map(row => {
       const vol = Number(row.volume) || 0;
-      return csvCols.map(c => {
-        let val = c.getValue(row, vol);
+      return columns.map(c => {
+        let val = row[c.key];
+        if (vol <= 0 && ['competition', 'bidLow', 'bidHigh', 'cpc', 'opportunity', 'sparkline'].includes(c.key)) {
+          val = '';
+        } else if (['bidLow', 'bidHigh', 'cpc'].includes(c.key)) {
+          val = val != null && Number(val) > 0 ? Number(val).toFixed(2) : '';
+        } else if (c.key === 'sparkline' && row.trend === 'unavailable') {
+          val = '';
+        }
         if (val === null || val === undefined) val = '';
         if (Array.isArray(val)) val = val.join('|');
         return `"${String(val).replace(/"/g, '""')}"`;
