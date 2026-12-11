@@ -10,6 +10,7 @@ const SERP_DATA = [
     kw: 'ai seo optimization tools',
     vol: '74,000/mo',
     cpc: '$4.20',
+    bidRange: '$2.80 – $5.60',
     comp: '0.65',
     kd: 46,
     kdLabel: 'Moderate',
@@ -35,6 +36,7 @@ const SERP_DATA = [
     kw: 'ecommerce growth strategy',
     vol: '27,100/mo',
     cpc: '$3.80',
+    bidRange: '$2.40 – $5.20',
     comp: '0.42',
     kd: 38,
     kdLabel: 'Low',
@@ -60,6 +62,7 @@ const SERP_DATA = [
     kw: 'high cpc keyword research',
     vol: '18,900/mo',
     cpc: '$7.50',
+    bidRange: '$5.10 – $9.90',
     comp: '0.78',
     kd: 62,
     kdLabel: 'Competitive',
@@ -85,6 +88,7 @@ const SERP_DATA = [
     kw: 'local seo ranking factors',
     vol: '14,200/mo',
     cpc: '$5.10',
+    bidRange: '$3.40 – $6.80',
     comp: '0.35',
     kd: 29,
     kdLabel: 'Easy',
@@ -571,16 +575,19 @@ export default function LandingPage() {
                     <div className="text-[9.5px] text-slate-400">Monthly Avg</div>
                   </div>
 
-                  {/* CPC */}
-                  <div className="bg-[#0b162b]/80 border border-[#193054] rounded-lg p-2 hover:border-[#38bdf8]/40 transition-colors">
+                  {/* Est. Bid (mid) */}
+                  <div
+                    className="bg-[#0b162b]/80 border border-[#193054] rounded-lg p-2 hover:border-[#38bdf8]/40 transition-colors"
+                    title="Midpoint of Google's top-of-page bid range"
+                  >
                     <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
-                      <span>CPC (Bid)</span>
+                      <span>Est. Bid (mid)</span>
                       <span className="text-[9.5px] text-sky-400 font-medium">Ads</span>
                     </div>
                     <div className="text-sm sm:text-base font-extrabold text-[#38bdf8] tracking-tight">
                       {currentSerp.cpc}
                     </div>
-                    <div className="text-[9.5px] text-slate-400">Commercial</div>
+                    <div className="text-[9.5px] text-slate-400">{currentSerp.bidRange}</div>
                   </div>
 
                   {/* Competition */}
@@ -986,10 +993,13 @@ export default function LandingPage() {
                       <div className="text-sm font-extrabold text-white">148,000</div>
                       <div className="text-[9px] text-emerald-400">+42% YoY</div>
                     </div>
-                    <div className="bg-[#0b1528] p-2 rounded-xl border border-[#162740]">
-                      <div className="text-[10px] text-slate-400">Google CPC</div>
+                    <div
+                      className="bg-[#0b1528] p-2 rounded-xl border border-[#162740]"
+                      title="Midpoint of Google's top-of-page bid range"
+                    >
+                      <div className="text-[10px] text-slate-400">Est. Bid (mid)</div>
                       <div className="text-sm font-extrabold text-[#38bdf8]">$14.20</div>
-                      <div className="text-[9px] text-slate-400">Top Bid</div>
+                      <div className="text-[9px] text-slate-400">$9.80 – $18.60</div>
                     </div>
                     <div className="bg-[#0b1528] p-2 rounded-xl border border-[#162740]">
                       <div className="text-[10px] text-slate-400">SEO Difficulty</div>

@@ -97,7 +97,8 @@ export default function KeywordResearchPage() {
     },
     { 
       key: 'cpc', 
-      label: 'Est. CPC', 
+      label: 'Est. Bid (mid)', 
+      tooltip: "Midpoint of Google's top-of-page bid range",
       render: (val, row) => {
         const vol = Number(row?.volume) || 0;
         if (vol <= 0 || !val || Number(val) <= 0) {
@@ -105,6 +106,18 @@ export default function KeywordResearchPage() {
         }
         return `$${Number(val).toFixed(2)}`;
       } 
+    },
+    {
+      key: 'bidRange',
+      label: 'Bid Range',
+      sortValue: (row) => (typeof row?.bidLow === 'number' ? row.bidLow : null),
+      render: (_, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || row?.bidLow == null || row?.bidHigh == null) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(row.bidLow).toFixed(2)} – $${Number(row.bidHigh).toFixed(2)}`;
+      }
     },
     {
       key: 'opportunity',
@@ -132,7 +145,7 @@ export default function KeywordResearchPage() {
       label: '12m Trend', 
       render: (val, row) => {
         const vol = Number(row?.volume) || 0;
-        if (vol <= 0 || !val || val.length === 0 || val.every(v => v === 0)) {
+        if (vol <= 0 || row?.trend === 'unavailable' || !val || val.length === 0 || val.every(v => v === 0)) {
           return <span className="text-slate-400 font-medium">—</span>;
         }
         return <SparklineChart data={val} monthlyVolumes={row.monthlyVolumes} trend={row.trend} />;

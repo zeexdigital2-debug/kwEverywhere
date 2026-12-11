@@ -1,10 +1,5 @@
 const { generateKeywordHistoricalMetrics } = require('../services/googleAdsService');
-const {
-  calculateOpportunityScore,
-  calculateTrendDirection,
-  normalizeCompetition,
-  formatMonthlyVolumes
-} = require('../utils/keywordMetricsHelper');
+const { mapGoogleKeywordMetric } = require('../utils/keywordMetricsHelper');
 
 const MAX_BULK_KEYWORDS = 3000;
 
@@ -43,44 +38,7 @@ async function researchKeywords(req, res) {
     });
 
     // Map Google Ads results to the exact shape expected by frontend DataTable
-    const mappedResults = googleResults.map((item) => {
-      const kw = item.text || '';
-      const volume = typeof item.avgMonthlySearches === 'number' ? item.avgMonthlySearches : 0;
-      const hasData = volume > 0;
-      const competition = hasData ? normalizeCompetition(item.competition) : 'unspecified';
-      const cpc = hasData && typeof item.cpc === 'number' ? item.cpc : 0;
-      const averageCpc = hasData && typeof item.averageCpc === 'number' ? item.averageCpc : cpc;
-      const opportunity = hasData ? calculateOpportunityScore(kw, volume, competition) : 0;
-
-      const rawMonthlyVolumes = Array.isArray(item.monthlySearchVolumes) ? item.monthlySearchVolumes : [];
-      const formattedMonthlyVolumes = hasData ? formatMonthlyVolumes(rawMonthlyVolumes) : [];
-
-      let sparkline = hasData
-        ? (formattedMonthlyVolumes.length > 0
-            ? formattedMonthlyVolumes.map(m => m.volume)
-            : rawMonthlyVolumes.map(m => Number(m.monthlySearches) || 0))
-        : [];
-      if (hasData && sparkline.length === 0) {
-        sparkline = Array(12).fill(volume);
-      }
-
-      const trend = hasData ? calculateTrendDirection(sparkline) : 'none';
-
-      return {
-        keyword: kw,
-        volume,
-        competition,
-        cpc,
-        averageCpc,
-        opportunity,
-        sparkline,
-        monthlyVolumes: formattedMonthlyVolumes,
-        trend,
-        currency: 'USD',
-        cpcRange: item.cpcRange || { low: cpc, high: cpc },
-        monthlySearchVolumes: rawMonthlyVolumes
-      };
-    });
+    const mappedResults = googleResults.map(mapGoogleKeywordMetric);
 
     return res.json({
       success: true,

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Download } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Info } from 'lucide-react';
 import { SparklineChart } from './SparklineChart';
 
 export function DataTable({ columns, data, filename = "export.csv" }) {
@@ -8,8 +8,12 @@ export function DataTable({ columns, data, filename = "export.csv" }) {
 
   const sortedData = [...data].sort((a, b) => {
     if (!sortConfig.key) return 0;
-    const aVal = a[sortConfig.key];
-    const bVal = b[sortConfig.key];
+    const activeCol = columns.find(c => c.key === sortConfig.key);
+    const aVal = activeCol?.sortValue ? activeCol.sortValue(a) : a[sortConfig.key];
+    const bVal = activeCol?.sortValue ? activeCol.sortValue(b) : b[sortConfig.key];
+    if (aVal == null && bVal == null) return 0;
+    if (aVal == null) return 1;
+    if (bVal == null) return -1;
     if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
     if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
     return 0;
@@ -22,20 +26,48 @@ export function DataTable({ columns, data, filename = "export.csv" }) {
   };
 
   const handleExport = () => {
-    const headers = columns.map(c => c.label).join(',');
-    const rows = sortedData.map(row => 
-      columns.map(c => {
-        let val = row[c.key];
-        const vol = Number(row.volume) || 0;
-        // If volume is 0 or null, leave competition, cpc, opportunity, and sparkline empty in CSV
-        if (vol <= 0 && ['competition', 'cpc', 'opportunity', 'sparkline'].includes(c.key)) {
-          return '""';
+    const csvCols = columns.flatMap((c) => {
+      if (Array.isArray(c.csvColumns) && c.csvColumns.length > 0) {
+        return c.csvColumns;
+      }
+      if (c.key === 'bidRange') {
+        return [
+          {
+            label: 'Bid Low',
+            getValue: (row, vol) => (vol > 0 && row.bidLow != null && Number(row.bidLow) > 0 ? row.bidLow : '')
+          },
+          {
+            label: 'Bid High',
+            getValue: (row, vol) => (vol > 0 && row.bidHigh != null && Number(row.bidHigh) > 0 ? row.bidHigh : '')
+          }
+        ];
+      }
+      return [
+        {
+          label: c.label,
+          getValue: (row, vol) => {
+            if (vol <= 0 && ['competition', 'cpc', 'opportunity', 'sparkline'].includes(c.key)) {
+              return '';
+            }
+            if (c.key === 'cpc' && (!row[c.key] || Number(row[c.key]) <= 0)) {
+              return '';
+            }
+            return row[c.key];
+          }
         }
+      ];
+    });
+
+    const headers = csvCols.map(c => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
+    const rows = sortedData.map(row => {
+      const vol = Number(row.volume) || 0;
+      return csvCols.map(c => {
+        let val = c.getValue(row, vol);
         if (val === null || val === undefined) val = '';
         if (Array.isArray(val)) val = val.join('|');
         return `"${String(val).replace(/"/g, '""')}"`;
-      }).join(',')
-    ).join('\n');
+      }).join(',');
+    }).join('\n');
     
     const blob = new Blob([`${headers}\n${rows}`], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -76,8 +108,11 @@ export function DataTable({ columns, data, filename = "export.csv" }) {
                   className="px-5 py-3.5 cursor-pointer hover:text-slate-900 transition-colors"
                   onClick={() => requestSort(col.key)}
                 >
-                  <div className="flex items-center space-x-1.5">
+                  <div className="flex items-center space-x-1.5" title={col.tooltip || undefined}>
                     <span>{col.label}</span>
+                    {col.tooltip && (
+                      <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    )}
                     {sortConfig.key === col.key && (
                       sortConfig.direction === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#2563eb]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#2563eb]" />
                     )}

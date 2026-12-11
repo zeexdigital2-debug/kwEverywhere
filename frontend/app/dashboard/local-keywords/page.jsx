@@ -104,21 +104,56 @@ export default function LocalKeywordsPage() {
     {
       key: 'competition',
       label: 'Competition',
-      render: (val) => (
-        <span className={`capitalize px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-          val === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-          val === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-          'bg-rose-50 text-rose-700 border-rose-200'
-        }`}>
-          {val || 'Medium'}
-        </span>
-      )
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || !val || val === 'unspecified') {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return (
+          <span className={`capitalize px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+            val === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+            val === 'medium' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+            'bg-rose-50 text-rose-700 border-rose-200'
+          }`}>
+            {val}
+          </span>
+        );
+      }
     },
-    { key: 'cpc', label: 'Est. CPC', render: (val) => `$${(val || 0).toFixed(2)}` },
+    {
+      key: 'cpc',
+      label: 'Est. Bid (mid)',
+      tooltip: "Midpoint of Google's top-of-page bid range",
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || !val || Number(val) <= 0) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(val).toFixed(2)}`;
+      }
+    },
+    {
+      key: 'bidRange',
+      label: 'Bid Range',
+      sortValue: (row) => (typeof row?.bidLow === 'number' ? row.bidLow : null),
+      render: (_, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || row?.bidLow == null || row?.bidHigh == null) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return `$${Number(row.bidLow).toFixed(2)} – $${Number(row.bidHigh).toFixed(2)}`;
+      }
+    },
     {
       key: 'sparkline',
       label: 'Local Trend',
-      render: (val, row) => <SparklineChart data={val} trend={row?.trend} />
+      render: (val, row) => {
+        const vol = Number(row?.volume) || 0;
+        if (vol <= 0 || row?.trend === 'unavailable' || !val || val.length === 0 || val.every(v => v === 0)) {
+          return <span className="text-slate-400 font-medium">—</span>;
+        }
+        return <SparklineChart data={val} monthlyVolumes={row?.monthlyVolumes} trend={row?.trend} />;
+      }
     }
   ];
 

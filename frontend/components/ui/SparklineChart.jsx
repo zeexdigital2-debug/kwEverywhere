@@ -55,8 +55,8 @@ export function SparklineChart({
     }));
   }
 
-  // 2. Volume 0 or missing data -> render "—"
-  if (items.length === 0 || items.every(it => Number(it.volume) <= 0)) {
+  // 2. Unavailable trend, volume 0, or missing data -> render "—"
+  if (trend === 'unavailable' || items.length === 0 || items.every(it => Number(it.volume) <= 0)) {
     return <span className="text-slate-400 font-medium">—</span>;
   }
 

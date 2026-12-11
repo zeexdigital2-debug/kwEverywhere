@@ -64,7 +64,7 @@ function calculateOpportunityScore(kw, volume, competitionLevel) {
   if (vol <= 0) return 0;
 
   const comp = String(competitionLevel || '').toLowerCase();
-  const compScore = comp === 'low' ? 70 : comp === 'medium' ? 40 : 15;
+  const compScore = comp === 'low' ? 70 : comp === 'high' ? 15 : 40;
   const volScore = vol > 10000 ? 30 : vol > 1000 ? 20 : vol > 100 ? 10 : 5;
   const words = String(kw || '').trim().split(/\s+/).length;
   const lengthBonus = words >= 3 ? 15 : 0;
@@ -72,11 +72,12 @@ function calculateOpportunityScore(kw, volume, competitionLevel) {
 }
 
 /**
- * Calculate trend direction ('rising' | 'falling' | 'stable') from monthly volume array.
+ * Calculate trend direction ('rising' | 'falling' | 'stable' | 'unavailable') from monthly volume array.
  */
 function calculateTrendDirection(sparkline) {
-  if (!Array.isArray(sparkline) || sparkline.length < 4) return 'stable';
-  if (sparkline.every(v => Number(v) === 0)) return 'stable';
+  if (!Array.isArray(sparkline) || sparkline.length === 0) return 'unavailable';
+  if (sparkline.every(v => Number(v) === 0)) return 'unavailable';
+  if (sparkline.length < 4) return 'stable';
   const first3 = sparkline.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
   const last3 = sparkline.slice(-3).reduce((a, b) => a + b, 0) / 3;
   const delta = last3 - first3;
@@ -88,18 +89,70 @@ function calculateTrendDirection(sparkline) {
 }
 
 /**
- * Map raw competition string (from Google Ads enum or string) to 'low' | 'medium' | 'high'
+ * Map raw competition string (from Google Ads enum or string) to 'low' | 'medium' | 'high' | 'unspecified'
  */
 function normalizeCompetition(rawComp) {
   const comp = String(rawComp || '').toUpperCase();
   if (comp === 'LOW') return 'low';
+  if (comp === 'MEDIUM') return 'medium';
   if (comp === 'HIGH') return 'high';
-  return 'medium';
+  return 'unspecified';
+}
+
+/**
+ * Map a Google Ads metric item to the unified API response shape.
+ */
+function mapGoogleKeywordMetric(item) {
+  const kw = item.text || '';
+  const volume = typeof item.avgMonthlySearches === 'number' ? item.avgMonthlySearches : 0;
+  const hasData = volume > 0;
+  const competition = hasData ? normalizeCompetition(item.competition) : 'unspecified';
+  const cpc = hasData && typeof item.cpc === 'number' ? item.cpc : 0;
+  const averageCpc = hasData && typeof item.averageCpc === 'number' ? item.averageCpc : cpc;
+  const opportunity = hasData ? calculateOpportunityScore(kw, volume, competition) : 0;
+
+  const rawMonthlyVolumes = Array.isArray(item.monthlySearchVolumes) ? item.monthlySearchVolumes : [];
+  const formattedMonthlyVolumes = hasData ? formatMonthlyVolumes(rawMonthlyVolumes) : [];
+
+  let sparkline = hasData
+    ? (formattedMonthlyVolumes.length > 0
+        ? formattedMonthlyVolumes.map(m => m.volume)
+        : rawMonthlyVolumes.map(m => Number(m.monthlySearches) || 0))
+    : [];
+
+  if (sparkline.length === 0 || sparkline.every(v => Number(v) <= 0)) {
+    sparkline = [];
+  }
+
+  const trend = sparkline.length > 0 ? calculateTrendDirection(sparkline) : 'unavailable';
+
+  const rawLow = item.cpcRange?.low;
+  const rawHigh = item.cpcRange?.high;
+  const bidLow = hasData && typeof rawLow === 'number' && rawLow > 0 ? rawLow : null;
+  const bidHigh = hasData && typeof rawHigh === 'number' && rawHigh > 0 ? rawHigh : null;
+
+  return {
+    keyword: kw,
+    volume,
+    competition,
+    cpc,
+    averageCpc,
+    bidLow,
+    bidHigh,
+    opportunity,
+    sparkline,
+    monthlyVolumes: sparkline.length > 0 ? formattedMonthlyVolumes : [],
+    trend,
+    currency: 'USD',
+    cpcRange: { low: bidLow, high: bidHigh },
+    monthlySearchVolumes: rawMonthlyVolumes
+  };
 }
 
 module.exports = {
   calculateOpportunityScore,
   calculateTrendDirection,
   normalizeCompetition,
-  formatMonthlyVolumes
+  formatMonthlyVolumes,
+  mapGoogleKeywordMetric
 };
